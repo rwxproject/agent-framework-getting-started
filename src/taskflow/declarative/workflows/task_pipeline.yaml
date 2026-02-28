@@ -1,0 +1,61 @@
+name: task-pipeline
+type: workflow
+description: A declarative task processing pipeline loaded from YAML configuration.
+
+start: classifier
+
+executors:
+  classifier:
+    type: function
+    id: classifier
+    description: Classifies incoming tasks by type and priority.
+
+  router:
+    type: function
+    id: router
+    description: Routes tasks to the appropriate processor.
+
+  bug_processor:
+    type: function
+    id: bug-processor
+    description: Processes bug reports with specialized action plans.
+
+  feature_processor:
+    type: function
+    id: feature-processor
+    description: Processes feature requests with specialized action plans.
+
+  default_processor:
+    type: function
+    id: default-processor
+    description: Handles general tasks with generic action plans.
+
+  notifier:
+    type: function
+    id: notifier
+    description: Sends notifications about processed tasks.
+
+edges:
+  - from: classifier
+    to: router
+
+  - from: router
+    type: switch
+    cases:
+      - condition: "category == 'bug'"
+        to: bug_processor
+      - condition: "category == 'feature'"
+        to: feature_processor
+    default: default_processor
+
+  - from: bug_processor
+    to: notifier
+
+  - from: feature_processor
+    to: notifier
+
+  - from: default_processor
+    to: notifier
+
+settings:
+  checkpoint_storage: memory

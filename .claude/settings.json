@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(uv run *)",
+      "Bash(uv add *)",
+      "Bash(uv pip *)",
+      "Bash(source .venv/bin/activate*)",
+      "Bash(python *)",
+      "Bash(ls *)",
+      "Bash(find *)",
+      "Bash(mkdir *)"
+    ]
+  }
+}

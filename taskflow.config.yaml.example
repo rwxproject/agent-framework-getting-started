@@ -1,0 +1,49 @@
+# =============================================================================
+# TaskFlow Configuration
+# =============================================================================
+# Copy to taskflow.config.yaml and adjust for your setup.
+# Provider credentials come from .env — this file configures behavior.
+
+# Default provider to use when none is specified
+default_provider: azure_foundry
+
+# Provider configurations
+providers:
+  azure_foundry:
+    type: azure_foundry
+    # Uses AZURE_AI_PROJECT_ENDPOINT and AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME from .env
+    # Authentication via Azure CLI credential (az login)
+
+  azure_openai:
+    type: azure_openai
+    # Uses AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_DEPLOYMENT_NAME from .env
+
+  openai:
+    type: openai
+    # Uses OPENAI_API_KEY and OPENAI_MODEL from .env
+
+  ollama:
+    type: ollama
+    # Uses OLLAMA_HOST and OLLAMA_MODEL from .env
+
+  litellm:
+    type: litellm
+    # Uses LITELLM_API_BASE, LITELLM_API_KEY, LITELLM_MODEL from .env
+
+# Agent defaults
+agent:
+  approval_mode: never_require  # never_require | always_require
+  max_turns: 10
+
+# Workflow settings
+workflow:
+  checkpoint_storage: file  # file | memory
+  checkpoint_dir: .taskflow/checkpoints
+  hitl_timeout: 300  # seconds
+
+# MCP server registry (Phase 8)
+mcp_servers: {}
+  # example-server:
+  #   type: stdio
+  #   command: uvx
+  #   args: [example-mcp-server]

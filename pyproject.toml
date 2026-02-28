@@ -1,0 +1,67 @@
+[project]
+name = "agent-framework-getting-started"
+version = "0.1.0"
+description = "Progressive getting-started project for Microsoft Agent Framework — from Hello Agent to production multi-agent systems"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "agent-framework-core>=1.0.0b251120",
+    "python-dotenv>=1.0",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+azure = [
+    "agent-framework-azure-ai>=1.0.0b251120",
+    "azure-identity>=1.17",
+]
+ollama = [
+    "agent-framework-ollama>=1.0.0b251120",
+]
+anthropic = [
+    "agent-framework-anthropic>=1.0.0b251120",
+]
+orchestrations = [
+    "agent-framework-orchestrations>=1.0.0b251120",
+]
+declarative = [
+    "agent-framework-declarative>=1.0.0b251120",
+]
+a2a = [
+    "agent-framework-a2a>=1.0.0b251120",
+]
+devui = [
+    "agent-framework-devui>=1.0.0b251120",
+]
+observability = [
+    "opentelemetry-sdk>=1.20",
+    "opentelemetry-exporter-otlp>=1.20",
+]
+all = [
+    "agent-framework-getting-started[azure,ollama,anthropic,orchestrations,declarative,a2a,devui,observability]",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "ipykernel",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/taskflow"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
