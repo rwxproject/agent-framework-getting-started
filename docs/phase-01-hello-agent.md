@@ -49,12 +49,12 @@ This is equivalent to `Agent(client=client, ...)`.
 
 ## Provider Setup
 
-### Azure AI Foundry
+### Azure OpenAI
 
 ```bash
-export AZURE_AI_PROJECT_ENDPOINT="https://your-project.services.ai.azure.com"
-export AZURE_AI_API_KEY="your-api-key-here"
-export AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME="gpt-4o"
+export AZURE_OPENAI_ENDPOINT="https://your-resource.openai.azure.com"
+export AZURE_OPENAI_API_KEY="your-api-key-here"
+export AZURE_OPENAI_DEPLOYMENT_NAME="gpt-4o"
 ```
 
 ### Ollama (local)

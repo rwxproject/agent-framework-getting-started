@@ -73,20 +73,17 @@ az ml workspace show \
 Create a `.env` file in your project root:
 
 ```env
-AZURE_AI_PROJECT_ENDPOINT=https://your-project.services.ai.azure.com/api/projects/your-project-id
-AZURE_AI_API_KEY=your-api-key-here
-AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME=gpt-4o
+AZURE_OPENAI_ENDPOINT=https://your-resource.cognitiveservices.azure.com
+AZURE_OPENAI_API_KEY=your-api-key-here
+AZURE_OPENAI_DEPLOYMENT_NAME=gpt-4o
 ```
 
 ## Step 7: Get Your API Key
 
-1. Navigate to your Azure AI project in the portal
-2. Go to **Overview** → **Keys and Endpoint**
-3. Copy **Key 1** or **Key 2**
-4. Set it as `AZURE_AI_API_KEY` in your `.env` file
-
-For production, you can alternatively use managed identity or `AzureCliCredential` (remove the API key
-and the config factory will fall back to `az login` credentials).
+1. Navigate to your Azure AI resource in the portal
+2. Go to **Keys and Endpoint**
+3. Copy **Key 1** or **Key 2** and the **Endpoint** URL
+4. Set them as `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_ENDPOINT` in your `.env` file
 
 ## Step 8: Verify
 

@@ -11,11 +11,13 @@ default_provider: azure_foundry
 providers:
   azure_foundry:
     type: azure_foundry
-    # Uses AZURE_AI_PROJECT_ENDPOINT, AZURE_AI_API_KEY, and AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME from .env
+    # Responses API (recommended for agents — built-in tool loop)
+    # Uses AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_DEPLOYMENT_NAME from .env
 
   azure_openai:
     type: azure_openai
-    # Uses AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_DEPLOYMENT_NAME from .env
+    # Chat Completions API (classic)
+    # Uses the same env vars as azure_foundry
 
   openai:
     type: openai

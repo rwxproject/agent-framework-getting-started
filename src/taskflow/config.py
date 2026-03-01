@@ -100,68 +100,64 @@ def create_client(provider: str | None = None, **kwargs: Any) -> BaseChatClient:
 
 
 def _create_azure_foundry_client(**kwargs: Any) -> BaseChatClient:
-    """Create an Azure AI Foundry client using Responses API.
+    """Create an Azure OpenAI Responses API client with API key.
 
-    Authentication priority:
-      1. API key via AZURE_AI_API_KEY (recommended for getting started)
-      2. Azure CLI credential via `az login` (fallback)
+    Uses endpoint + API key (no project client or credential needed).
+
+    Env vars:
+      AZURE_OPENAI_ENDPOINT  — e.g. https://your-resource.openai.azure.com
+      AZURE_OPENAI_API_KEY   — your API key
+      AZURE_OPENAI_DEPLOYMENT_NAME — deployment (default: gpt-4o)
+      AZURE_OPENAI_API_VERSION — API version (default: 2025-03-01-preview)
     """
+    from agent_framework import SecretString
     from agent_framework.azure import AzureOpenAIResponsesClient
 
-    endpoint = os.environ.get("AZURE_AI_PROJECT_ENDPOINT")
-    deployment = os.environ.get("AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME", "gpt-4o")
-    api_key = os.environ.get("AZURE_AI_API_KEY")
+    endpoint = os.environ.get("AZURE_OPENAI_ENDPOINT")
+    api_key = os.environ.get("AZURE_OPENAI_API_KEY")
+    deployment = os.environ.get("AZURE_OPENAI_DEPLOYMENT_NAME", "gpt-4o")
+    api_version = os.environ.get("AZURE_OPENAI_API_VERSION", "2025-03-01-preview")
 
     if not endpoint:
-        raise ValueError("AZURE_AI_PROJECT_ENDPOINT must be set for azure_foundry provider")
+        raise ValueError("AZURE_OPENAI_ENDPOINT must be set (e.g. https://your-resource.openai.azure.com)")
+    if not api_key:
+        raise ValueError("AZURE_OPENAI_API_KEY must be set")
 
-    client_kwargs: dict[str, Any] = {
-        "project_endpoint": endpoint,
-        "deployment_name": deployment,
+    return AzureOpenAIResponsesClient(
+        endpoint=endpoint,
+        api_key=SecretString(api_key),
+        deployment_name=deployment,
+        api_version=api_version,
         **kwargs,
-    }
-
-    if api_key:
-        from agent_framework import SecretString
-
-        client_kwargs["api_key"] = SecretString(api_key)
-    else:
-        from azure.identity import AzureCliCredential
-
-        client_kwargs["credential"] = AzureCliCredential()
-
-    return AzureOpenAIResponsesClient(**client_kwargs)
+    )
 
 
 def _create_azure_openai_client(**kwargs: Any) -> BaseChatClient:
-    """Create a standalone Azure OpenAI client."""
+    """Create an Azure OpenAI Chat Completions client with API key.
+
+    Same env vars as azure_foundry but uses the Chat Completions API
+    instead of the Responses API.
+    """
+    from agent_framework import SecretString
     from agent_framework.azure import AzureOpenAIChatClient
 
     endpoint = os.environ.get("AZURE_OPENAI_ENDPOINT")
     api_key = os.environ.get("AZURE_OPENAI_API_KEY")
     deployment = os.environ.get("AZURE_OPENAI_DEPLOYMENT_NAME", "gpt-4o")
-    api_version = os.environ.get("AZURE_OPENAI_API_VERSION", "2025-01-01-preview")
+    api_version = os.environ.get("AZURE_OPENAI_API_VERSION", "2025-03-01-preview")
 
     if not endpoint:
-        raise ValueError("AZURE_OPENAI_ENDPOINT must be set for azure_openai provider")
+        raise ValueError("AZURE_OPENAI_ENDPOINT must be set (e.g. https://your-resource.openai.azure.com)")
+    if not api_key:
+        raise ValueError("AZURE_OPENAI_API_KEY must be set")
 
-    client_kwargs: dict[str, Any] = {
-        "endpoint": endpoint,
-        "deployment_name": deployment,
-        "api_version": api_version,
+    return AzureOpenAIChatClient(
+        endpoint=endpoint,
+        api_key=SecretString(api_key),
+        deployment_name=deployment,
+        api_version=api_version,
         **kwargs,
-    }
-
-    if api_key:
-        from agent_framework import SecretString
-
-        client_kwargs["api_key"] = SecretString(api_key)
-    else:
-        from azure.identity import AzureCliCredential
-
-        client_kwargs["credential"] = AzureCliCredential()
-
-    return AzureOpenAIChatClient(**client_kwargs)
+    )
 
 
 def _create_openai_client(**kwargs: Any) -> BaseChatClient:
