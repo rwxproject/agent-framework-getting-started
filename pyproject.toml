@@ -9,6 +9,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "pydantic>=2.0",
     "pyyaml>=6.0",
+    "fastmcp>=3.0.2",
 ]
 
 [project.optional-dependencies]
@@ -65,3 +66,8 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
+
+[dependency-groups]
+dev = [
+    "nbclient>=0.10.4",
+]

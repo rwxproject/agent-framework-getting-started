@@ -178,6 +178,6 @@ class AgentRegistry:
         elif config.transport == "streamable-http" and config.url:
             from agent_framework import MCPStreamableHTTPTool
 
-            return [MCPStreamableHTTPTool(url=config.url)]
+            return [MCPStreamableHTTPTool(name=config.name, url=config.url)]
 
         return []

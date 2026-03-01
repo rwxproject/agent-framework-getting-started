@@ -32,6 +32,7 @@ Each provider implements this interface:
 | Azure AI Foundry | `AzureOpenAIResponsesClient` | `agent-framework-azure-ai` |
 | Azure OpenAI | `AzureOpenAIChatClient` | `agent-framework-azure-ai` |
 | OpenAI | `OpenAIChatClient` | `agent-framework-core` |
+| Anthropic | `AnthropicClient` | `agent-framework-anthropic` |
 | Ollama | `OllamaChatClient` | `agent-framework-ollama` |
 
 ### The `as_agent()` shortcut

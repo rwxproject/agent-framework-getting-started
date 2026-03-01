@@ -23,6 +23,11 @@ providers:
     type: openai
     # Uses OPENAI_API_KEY and OPENAI_MODEL from .env
 
+  anthropic:
+    type: anthropic
+    # Uses ANTHROPIC_API_KEY, ANTHROPIC_MODEL from .env
+    # Set ANTHROPIC_ENDPOINT for Azure-hosted Claude (e.g. Azure Foundry)
+
   ollama:
     type: ollama
     # Uses OLLAMA_HOST and OLLAMA_MODEL from .env

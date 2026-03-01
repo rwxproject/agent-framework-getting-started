@@ -158,7 +158,8 @@ async def main() -> None:
 
     print("=== Fan-Out / Fan-In Workflow ===\n")
     print(f"Input: {text}\n")
-    print(result.output.summary)
+    output = result.get_outputs()[0]
+    print(output.summary)
 
 
 if __name__ == "__main__":

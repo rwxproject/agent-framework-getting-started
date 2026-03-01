@@ -93,7 +93,8 @@ async def main() -> None:
     # Run the workflow
     print("Running workflow...")
     result = await workflow.run("Hello Agent Framework World")
-    print(f"\nFinal result: {result.output.data}")
+    output = result.get_outputs()[0]
+    print(f"\nFinal result: {output.data}")
 
     print(f"\nCheckpoints stored in: {CHECKPOINT_DIR.resolve()}")
     print("\nIn production, checkpointing enables:")

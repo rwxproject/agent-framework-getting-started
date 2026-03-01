@@ -98,6 +98,92 @@ class RateLimitMiddleware(AgentMiddleware):
         await call_next()
 ```
 
+## Content Injection Patterns
+
+`ChatMiddleware` intercepts each LLM API call and gives you direct access to
+`context.messages` — the mutable list of messages. This makes it the ideal
+layer for injecting context before the model sees the request.
+
+### Static Content — load files from disk
+
+```python
+from taskflow.middleware import StaticContentMiddleware
+
+agent = client.as_agent(
+    name="policy-agent",
+    instructions="You are a task management assistant.",
+    middleware=[
+        StaticContentMiddleware(
+            "content/task_policy.md",
+            "content/response_guidelines.md",
+            label="[POLICY]",
+        ),
+    ],
+)
+```
+
+- Files are read once (cached) by default; pass `cache=False` to re-read on every call.
+- Missing files are logged as warnings and skipped.
+- Content is injected as system messages after the agent's primary instructions.
+
+### Dynamic Content — compute at runtime
+
+```python
+from taskflow.middleware import (
+    DynamicContextMiddleware,
+    timestamp_context,
+    user_context,
+)
+
+def sprint_context(_ctx) -> str:
+    return "Current sprint: Sprint 14\nGoal: Complete auth module"
+
+agent = client.as_agent(
+    name="sprint-agent",
+    instructions="You are a task management assistant.",
+    middleware=[
+        timestamp_context(),
+        user_context("alice", role="tech-lead"),
+        DynamicContextMiddleware(sprint_context, label="[SPRINT]"),
+    ],
+)
+```
+
+- Provider callable receives `ChatContext` and returns a string (sync or async).
+- Empty string from provider = no injection.
+- `timestamp_context()` and `user_context()` are built-in convenience factories.
+
+### Request Transformation — PII redaction
+
+```python
+from taskflow.middleware import SensitiveDataFilter
+
+pii_filter = SensitiveDataFilter()
+
+agent = client.as_agent(
+    name="safe-agent",
+    instructions="You are a helpful assistant.",
+    middleware=[pii_filter],
+)
+
+# Emails, phone numbers, SSNs are redacted before reaching the LLM
+response = await agent.run("My email is alice@example.com")
+print(pii_filter.redaction_count)  # 1
+```
+
+- Only `role="user"` messages are scanned; system/assistant messages are untouched.
+- Pass custom `patterns` dict to override the defaults (email, phone, SSN).
+- Track total redactions via the `redaction_count` property.
+
+### ChatMiddleware vs BaseContextProvider
+
+| | ChatMiddleware | BaseContextProvider |
+|---|---|---|
+| Layer | Each LLM API call | `before_run()` / `after_run()` |
+| Requires session? | No | Yes (`AgentSession`) |
+| Access | `context.messages` (mutable) | `SessionContext.extend_instructions()` |
+| Best for | Stateless injection, transforms | Session-stateful context (Phase 4) |
+
 ## Best Practices
 
 - **Keep middleware focused**: Each middleware should have a single responsibility
@@ -105,6 +191,7 @@ class RateLimitMiddleware(AgentMiddleware):
 - **Use `context.metadata`** to pass data between middleware in the chain
 - **Order matters**: Put error handlers outermost so they catch all exceptions
 - **Prefer function middleware for tools**: It avoids class boilerplate for simple logging
+- **Use ChatMiddleware for content injection**: Direct `context.messages` access without session overhead
 
 ## Exercises
 

@@ -37,6 +37,7 @@ workflow = (
     .build()
 )
 result = await workflow.run("input")
+output = result.get_outputs()[0]  # WorkflowRunResult is a list; use get_outputs()
 ```
 
 ## Edge Types

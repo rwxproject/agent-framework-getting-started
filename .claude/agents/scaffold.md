@@ -37,7 +37,7 @@ examples/
 
 ## Phase Reference
 
-1. **Hello Agent** — Create agent with `Agent(name, instructions, chat_client)`, run with `await agent.run()`
+1. **Hello Agent** — Create agent with `Agent(client=client, name=..., instructions=...)`, run with `await agent.run()`
 2. **Tools** — Add `@tool` functions, type hints, Pydantic models for structured output
 3. **Middleware** — `AgentMiddleware`, `ChatMiddleware`, `FunctionMiddleware` pipeline
 4. **Sessions** — `AgentSession` for conversational memory, `BaseContextProvider` for context injection

@@ -197,6 +197,6 @@ class AgentDiscoverer:
         elif capabilities.transport == "streamable-http" and capabilities.url:
             from agent_framework import MCPStreamableHTTPTool
 
-            return [MCPStreamableHTTPTool(url=capabilities.url)]
+            return [MCPStreamableHTTPTool(name=capabilities.server_name, url=capabilities.url)]
 
         return []

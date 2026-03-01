@@ -140,3 +140,70 @@ mcp_servers:
 4. **Prefer config-driven MCP** — define servers in YAML, not code.
 5. **Handle MCP failures gracefully** — MCP servers may be unavailable;
    the agent should degrade gracefully.
+
+## Remote MCP Skills
+
+Connect to a remote MCP server to discover both tools *and* skill resources
+using `MCPSkillsClient`:
+
+```python
+from taskflow.mcp import MCPSkillsClient
+from taskflow.middleware import MCPSkillsChatMiddleware
+
+# 1. Discover tools + skills from remote server
+client = MCPSkillsClient("http://localhost:8000/mcp")
+result = await client.discover()
+# result.tools  -> [MCPStreamableHTTPTool(...)]
+# result.skills -> {"task-management": "# Task Management...", ...}
+
+# 2. Create agent with MCP tools + skill context
+agent = llm_client.as_agent(
+    name="task-agent",
+    tools=result.tools,
+    middleware=[MCPSkillsChatMiddleware(result.skills)],
+)
+```
+
+### Architecture
+
+```
+MCP Server (FastMCP)          Agent Framework
+┌─────────────────┐           ┌──────────────────────────────┐
+│ tools/           │◄─────────│ MCPStreamableHTTPTool        │
+│   create_task    │  tools   │   (auto-discovers tools)     │
+│   list_tasks     │          │                              │
+│   search_tasks   │          │ MCPSkillsClient              │
+│   get_task_stats │          │   .discover() ─► tools +     │
+│                  │          │                  skills       │
+│ skills/          │◄─────────│                              │
+│   task-mgmt/     │ resources│ MCPSkillsChatMiddleware      │
+│   code-review/   │          │   (injects skill content     │
+└─────────────────┘           │    as system messages)       │
+                              └──────────────────────────────┘
+```
+
+### MCPSkillsClient
+
+Bridges two client types:
+- `MCPStreamableHTTPTool` discovers tools but not resources.
+- `fastmcp.Client` discovers resources but returns raw content.
+
+`MCPSkillsClient.discover()` combines both into a single
+`MCPDiscoveryResult`:
+
+```python
+@dataclass
+class MCPDiscoveryResult:
+    tools: list[MCPStreamableHTTPTool]
+    skills: dict[str, str]  # skill_name -> markdown content
+```
+
+### MCPSkillsChatMiddleware
+
+Injects skill content as system messages using the same pattern as
+`StaticContentMiddleware`:
+
+```python
+middleware = MCPSkillsChatMiddleware(result.skills)
+# Inserts after first system message, labelled [MCP-SKILL]
+```

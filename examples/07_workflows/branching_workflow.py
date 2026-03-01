@@ -132,9 +132,10 @@ async def main() -> None:
     print("=== Branching Workflow (Switch/Case) ===\n")
     for text in test_inputs:
         result = await workflow.run(text)
-        print(f"  Input:    {result.output.text}")
-        print(f"  Category: {result.output.category}")
-        print(f"  Response: {result.output.response}")
+        output = result.get_outputs()[0]
+        print(f"  Input:    {output.text}")
+        print(f"  Category: {output.category}")
+        print(f"  Response: {output.response}")
         print()
 
 

@@ -87,11 +87,13 @@ async def main() -> None:
     # Run the workflow
     result = await workflow.run("Hello world from the Agent Framework workflows!")
 
+    output = result.get_outputs()[0]
+
     print("=== Basic Linear Workflow ===")
-    print(f"Input:      {result.output.original}")
-    print(f"Summary:    {result.output.summary}")
-    print(f"Word count: {result.output.word_count}")
-    print(f"Uppercase:  {result.output.uppercase}")
+    print(f"Input:      {output.original}")
+    print(f"Summary:    {output.summary}")
+    print(f"Word count: {output.word_count}")
+    print(f"Uppercase:  {output.uppercase}")
 
 
 if __name__ == "__main__":

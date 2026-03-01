@@ -28,7 +28,7 @@ class ConversationMetrics:
 
 
 # Register the custom type so it can be stored in session state
-register_state_type("conversation_metrics", ConversationMetrics)
+register_state_type(ConversationMetrics)
 
 INSTRUCTIONS = """\
 You are a task-management assistant. After each response, briefly

@@ -22,9 +22,9 @@ from taskflow.config import create_client
 
 client = create_client()
 agent = Agent(
+    client=client,
     name="task-agent",
     instructions="You manage tasks. Use the provided tools to create, update, and query tasks.",
-    chat_client=client,
     tools=[create_task, list_tasks, update_task],
 )
 ```
@@ -39,13 +39,10 @@ Provider options: `azure_foundry`, `azure_openai`, `openai`, `ollama`, `litellm`
 
 ```python
 result = await agent.run("Create a high-priority task for code review")
-print(result.final_output)
+print(result)  # prints the agent's text response
 ```
 
-The `run()` method returns an `AgentResult` with:
-- `final_output` — the agent's final text response
-- `tool_calls` — list of tool calls made during the run
-- `messages` — full message history
+The `run()` method returns an `AgentResponse`. Print it directly or access `.text` for the response string.
 
 ### Tools
 
@@ -72,11 +69,9 @@ async def create_task(title: str, priority: str = "medium") -> str:
 `AgentSession` adds conversational memory to an agent, allowing multi-turn interactions.
 
 ```python
-from agent_framework import AgentSession
-
-session = AgentSession(agent=agent, session_id="user-42")
-r1 = await session.send("Create a task for code review")
-r2 = await session.send("Set it to high priority")  # remembers context from r1
+session = agent.create_session()
+r1 = await agent.run("Create a task for code review", session=session)
+r2 = await agent.run("Set it to high priority", session=session)  # remembers context from r1
 ```
 
 ## Patterns

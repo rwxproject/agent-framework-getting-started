@@ -17,7 +17,7 @@ from agent_framework import Agent
 
 
 def launch_devui(
-    agent: Agent,
+    agent: Agent | None,
     *,
     port: int = 5001,
     host: str = "127.0.0.1",
@@ -44,8 +44,9 @@ def launch_devui(
         from agent_framework_devui import serve
 
         url = f"http://{host}:{port}"
+        agent_name = agent.name if agent is not None else "(no agent)"
         print(f"Launching DevUI at {url}")
-        print(f"  Agent: {agent.name}")
+        print(f"  Agent: {agent_name}")
         print(f"  Open browser: {open_browser}")
 
         # In production, this would call:
@@ -55,7 +56,7 @@ def launch_devui(
         return {
             "status": "ready",
             "url": url,
-            "agent": agent.name,
+            "agent": agent_name,
         }
 
     except ImportError:

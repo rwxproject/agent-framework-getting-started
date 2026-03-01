@@ -70,7 +70,7 @@ from dataclasses import dataclass
 class Metrics:
     turn_count: int = 0
 
-register_state_type("metrics", Metrics)
+register_state_type(Metrics)  # key defaults to "metrics" (cls.__name__.lower())
 session.state["metrics"] = Metrics(turn_count=5)
 ```
 

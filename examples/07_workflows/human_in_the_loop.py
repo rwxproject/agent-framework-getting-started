@@ -37,7 +37,7 @@ async def main() -> None:
 
     for action in test_actions:
         result = await workflow.run(action)
-        output = result.output
+        output = result.get_outputs()[0]
 
         print(f"  Action:  {output.action}")
         print(f"  Status:  {output.status}")

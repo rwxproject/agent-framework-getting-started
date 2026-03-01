@@ -122,6 +122,35 @@ agent = Agent(
 )
 ```
 
+## Remote MCP Skills
+
+Connect to a remote MCP server to discover both tools *and* skill resources:
+
+```python
+from taskflow.mcp import MCPSkillsClient
+from taskflow.middleware import MCPSkillsChatMiddleware
+
+# 1. Discover tools + skills from remote server
+mcp_client = MCPSkillsClient("http://localhost:8000/mcp")
+result = await mcp_client.discover()
+# result.tools  -> [MCPStreamableHTTPTool(...)]
+# result.skills -> {"task-management": "# Task Management...", ...}
+
+# 2. Create agent with MCP tools + skill context
+agent = Agent(
+    client=llm_client,
+    name="task-agent",
+    tools=result.tools,
+    middleware=[MCPSkillsChatMiddleware(result.skills)],
+)
+```
+
+`MCPSkillsClient.discover()` bridges two client types:
+- `MCPStreamableHTTPTool` discovers tools but not resources
+- `fastmcp.Client` discovers resources but returns raw content
+
+`MCPSkillsChatMiddleware` injects skill content as system messages (labelled `[MCP-SKILL]`).
+
 ## Common Pitfalls
 
 - MCP server process not found — ensure the command is installed and on PATH (use `uvx` for Python packages)

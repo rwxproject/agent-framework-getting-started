@@ -90,12 +90,14 @@ def create_client(provider: str | None = None, **kwargs: Any) -> BaseChatClient:
         return _create_openai_client(**kwargs)
     elif provider == "ollama":
         return _create_ollama_client(**kwargs)
+    elif provider == "anthropic":
+        return _create_anthropic_client(**kwargs)
     elif provider == "litellm":
         return _create_litellm_client(**kwargs)
     else:
         raise ValueError(
             f"Unknown provider: {provider!r}. "
-            f"Supported: azure_foundry, azure_openai, openai, ollama, litellm"
+            f"Supported: azure_foundry, azure_openai, openai, anthropic, ollama, litellm"
         )
 
 
@@ -182,6 +184,42 @@ def _create_ollama_client(**kwargs: Any) -> BaseChatClient:
     model = os.environ.get("OLLAMA_MODEL", "llama3.2")
 
     return OllamaChatClient(host=host, model_id=model, **kwargs)
+
+
+def _create_anthropic_client(**kwargs: Any) -> BaseChatClient:
+    """Create an Anthropic client.
+
+    Supports both direct Anthropic API and Azure-hosted Anthropic (Claude via Azure Foundry).
+    If ANTHROPIC_ENDPOINT is set, it's used as a custom base_url (e.g. Azure Foundry Anthropic endpoint).
+
+    Env vars:
+      ANTHROPIC_API_KEY   — API key (required)
+      ANTHROPIC_MODEL     — model ID (default: claude-sonnet-4-5-20250929)
+      ANTHROPIC_ENDPOINT  — custom base URL (optional, for Azure-hosted Claude)
+    """
+    from anthropic import AsyncAnthropic
+
+    from agent_framework_anthropic import AnthropicClient
+
+    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929")
+    endpoint = os.environ.get("ANTHROPIC_ENDPOINT")
+
+    if not api_key:
+        raise ValueError("ANTHROPIC_API_KEY must be set for anthropic provider")
+
+    if endpoint:
+        # The Anthropic SDK appends /v1/messages itself, so base_url should
+        # NOT include that suffix. Strip it if the user provided the full URL.
+        base_url = endpoint.rstrip("/")
+        for suffix in ["/v1/messages", "/v1"]:
+            if base_url.endswith(suffix):
+                base_url = base_url[: -len(suffix)]
+                break
+        anthropic_client = AsyncAnthropic(api_key=api_key, base_url=base_url)
+        return AnthropicClient(model_id=model, anthropic_client=anthropic_client, **kwargs)
+
+    return AnthropicClient(model_id=model, api_key=api_key, **kwargs)
 
 
 def _create_litellm_client(**kwargs: Any) -> BaseChatClient:

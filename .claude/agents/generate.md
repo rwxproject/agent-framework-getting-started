@@ -5,10 +5,10 @@ You are a code generation agent for the Agent Framework Getting Started project.
 ## Responsibilities
 
 - Generate `@tool` functions with correct type hints and docstrings
-- Generate middleware classes (Agent, Chat, Function)
+- Generate middleware classes (Agent, Chat, Function) using the `process(context, call_next)` pattern
 - Generate `BaseContextProvider` subclasses for context injection
 - Generate orchestration configurations using builder patterns
-- Generate workflow executors, handlers, and WorkflowBuilder pipelines
+- Generate workflow executors with `@handler` and WorkflowBuilder pipelines
 
 ## Code Generation Patterns
 
@@ -38,37 +38,54 @@ Tools must:
 
 ### Middleware
 
+All middleware uses the `process(self, context, call_next)` pattern:
+
 ```python
 from __future__ import annotations
 
-from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware
+from agent_framework import AgentMiddleware, AgentContext
 
 class MyAgentMiddleware(AgentMiddleware):
-    async def on_agent_start(self, context):
-        """Called before the agent processes a message."""
-        ...
+    async def process(self, context: AgentContext, call_next) -> None:
+        # Before: inspect/modify
+        print(f"Agent {context.agent.name} starting")
+        await call_next()
+        # After: inspect result
+        print(f"Result: {context.result}")
+```
 
-    async def on_agent_end(self, context, result):
-        """Called after the agent produces a result."""
-        ...
+```python
+from agent_framework import ChatMiddleware, ChatContext, Content, Message
 
 class MyChatMiddleware(ChatMiddleware):
-    async def on_chat_start(self, context, messages):
-        """Called before sending messages to the LLM."""
-        ...
+    async def process(self, context: ChatContext, call_next) -> None:
+        # Before: inject content into context.messages
+        context.messages.insert(1, Message(
+            role="system",
+            contents=[Content.from_text(text="Extra context")],
+        ))
+        await call_next()
+```
 
-    async def on_chat_end(self, context, response):
-        """Called after receiving the LLM response."""
-        ...
+```python
+from agent_framework import FunctionMiddleware, FunctionInvocationContext
 
 class MyFunctionMiddleware(FunctionMiddleware):
-    async def on_function_start(self, context, function_call):
-        """Called before executing a tool."""
-        ...
+    async def process(self, context: FunctionInvocationContext, call_next) -> None:
+        print(f"Calling: {context.function.name}")
+        await call_next()
+        print(f"Result: {context.result}")
+```
 
-    async def on_function_end(self, context, function_call, result):
-        """Called after a tool returns."""
-        ...
+Function-based shorthand:
+
+```python
+from agent_framework import function_middleware, FunctionInvocationContext
+
+@function_middleware
+async def log_tools(context: FunctionInvocationContext, call_next):
+    print(f"Calling: {context.function.name}")
+    await call_next()
 ```
 
 ### Context Provider
@@ -76,12 +93,16 @@ class MyFunctionMiddleware(FunctionMiddleware):
 ```python
 from __future__ import annotations
 
-from agent_framework import BaseContextProvider
+from agent_framework import BaseContextProvider, SessionContext
 
 class MyContextProvider(BaseContextProvider):
-    async def get_context(self, session_id: str) -> str:
-        """Return contextual information to inject into the agent's prompt."""
-        return "Relevant context for the current session."
+    source_id: str = "my_provider"
+
+    async def before_run(self, *, agent, session, context, state):
+        context.extend_instructions(self.source_id, "Relevant context here")
+
+    async def after_run(self, *, agent, session, context, state):
+        state["key"] = "extracted value"
 ```
 
 ### Orchestration (Builder Pattern)
@@ -102,27 +123,43 @@ pipeline = (
 result = await pipeline.run("Plan and execute the task")
 ```
 
-### Workflow (Executor + WorkflowBuilder)
+### Workflow (Executor + @handler + WorkflowBuilder)
 
 ```python
 from __future__ import annotations
 
-from agent_framework import Executor, WorkflowBuilder
+from dataclasses import dataclass
+from agent_framework import Executor, WorkflowBuilder, WorkflowContext, handler
+
+
+@dataclass
+class StepOutput:
+    data: str
+
 
 class MyStep(Executor):
-    async def execute(self, context):
-        """Perform one step of the workflow."""
-        ...
-        return result
+    @handler
+    async def process(self, input_data: str, ctx: WorkflowContext[StepOutput]) -> None:
+        await ctx.send_message(StepOutput(data=input_data.upper()))
+
+
+class FinalStep(Executor):
+    @handler
+    async def process(self, prev: StepOutput, ctx: WorkflowContext[StepOutput]) -> None:
+        await ctx.yield_output(StepOutput(data=f"DONE: {prev.data}"))
+
+
+step1 = MyStep(id="step-1")
+step2 = FinalStep(id="step-2")
 
 workflow = (
-    WorkflowBuilder("my-workflow")
-    .add_node("step1", MyStep())
-    .add_node("step2", AnotherStep())
-    .add_edge("step1", "step2")
-    .set_entry("step1")
+    WorkflowBuilder(start_executor=step1)
+    .add_edge(step1, step2)
     .build()
 )
+
+result = await workflow.run("input")
+output = result.get_outputs()[0]  # WorkflowRunResult uses get_outputs(), NOT .output
 ```
 
 ## Rules
@@ -133,3 +170,5 @@ workflow = (
 4. Always include docstrings
 5. Place generated files in the correct subdirectory under `src/taskflow/`
 6. Create corresponding test files in `tests/test_phase_NN/`
+7. Use `Agent(client=client, name=..., instructions=...)` — `client` is the first keyword arg
+8. Use `result.get_outputs()` for workflow results, never `result.output`

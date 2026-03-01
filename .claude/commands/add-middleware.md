@@ -9,15 +9,15 @@ Generate a new middleware class for the TaskFlow agent. Ask the user which level
 
 ## Middleware Levels
 
-- **AgentMiddleware** — wraps the entire agent run (before/after)
-- **ChatMiddleware** — wraps LLM API calls (before/after)
-- **FunctionMiddleware** — wraps tool executions (before/after)
+- **AgentMiddleware** — wraps the entire agent `run()` call
+- **ChatMiddleware** — wraps each LLM API request (ideal for content injection)
+- **FunctionMiddleware** — wraps each tool invocation
 
 ## Steps
 
 1. Ask the user for:
    - Middleware level (agent, chat, or function)
-   - Purpose (logging, timing, auth, rate limiting, etc.)
+   - Purpose (logging, timing, auth, rate limiting, content injection, PII redaction, etc.)
    - Any configuration the middleware needs
 
 2. Generate the middleware in `src/taskflow/middleware/`:
@@ -27,19 +27,20 @@ Generate a new middleware class for the TaskFlow agent. Ask the user which level
 ```python
 from __future__ import annotations
 
-from agent_framework import AgentMiddleware
+from agent_framework import AgentMiddleware, AgentContext
 
 
-class <Name>AgentMiddleware(AgentMiddleware):
+class <Name>Middleware(AgentMiddleware):
     """<Description>."""
 
-    async def on_agent_start(self, context):
-        """Called before the agent processes a message."""
-        ...
+    async def process(self, context: AgentContext, call_next) -> None:
+        # Before: inspect/modify the request
+        print(f"Agent {context.agent.name} starting")
 
-    async def on_agent_end(self, context, result):
-        """Called after the agent produces a result."""
-        ...
+        await call_next()  # Execute the next middleware or agent
+
+        # After: inspect/modify the result
+        print(f"Agent {context.agent.name} finished: {context.result}")
 ```
 
 ### ChatMiddleware Template
@@ -47,39 +48,68 @@ class <Name>AgentMiddleware(AgentMiddleware):
 ```python
 from __future__ import annotations
 
-from agent_framework import ChatMiddleware
+from agent_framework import ChatMiddleware, ChatContext, Content, Message
 
 
 class <Name>ChatMiddleware(ChatMiddleware):
     """<Description>."""
 
-    async def on_chat_start(self, context, messages):
-        """Called before sending messages to the LLM."""
-        ...
+    async def process(self, context: ChatContext, call_next) -> None:
+        # Before: inject content into context.messages
+        context.messages.insert(1, Message(
+            role="system",
+            contents=[Content.from_text(text="Injected context here")],
+        ))
 
-    async def on_chat_end(self, context, response):
-        """Called after receiving the LLM response."""
-        ...
+        await call_next()
+
+        # After: inspect the LLM response
 ```
 
-### FunctionMiddleware Template
+### FunctionMiddleware Template (class-based)
 
 ```python
 from __future__ import annotations
 
-from agent_framework import FunctionMiddleware
+from agent_framework import FunctionMiddleware, FunctionInvocationContext
 
 
 class <Name>FunctionMiddleware(FunctionMiddleware):
     """<Description>."""
 
-    async def on_function_start(self, context, function_call):
-        """Called before executing a tool."""
-        ...
+    async def process(self, context: FunctionInvocationContext, call_next) -> None:
+        print(f"Calling tool: {context.function.name}")
+        await call_next()
+        print(f"Tool result: {context.result}")
+```
 
-    async def on_function_end(self, context, function_call, result):
-        """Called after a tool returns."""
-        ...
+### FunctionMiddleware Template (function-based)
+
+```python
+from agent_framework import function_middleware, FunctionInvocationContext
+
+
+@function_middleware
+async def log_tools(context: FunctionInvocationContext, call_next):
+    print(f"Calling: {context.function.name}")
+    await call_next()
+    print(f"Result: {context.result}")
+```
+
+### MCP Skills ChatMiddleware
+
+For injecting skill content from a remote MCP server:
+
+```python
+from taskflow.middleware import MCPSkillsChatMiddleware
+from taskflow.mcp import MCPSkillsClient
+
+# Discover tools + skills from remote MCP server
+mcp_client = MCPSkillsClient("http://localhost:8000/mcp")
+result = await mcp_client.discover()
+
+# Create middleware that injects skill content as system messages
+middleware = MCPSkillsChatMiddleware(result.skills)
 ```
 
 3. Export from `src/taskflow/middleware/__init__.py`.
@@ -104,9 +134,27 @@ async def test_<middleware_name>():
 
 ```python
 agent = Agent(
+    client=client,
     name="my-agent",
     instructions="...",
-    chat_client=client,
     middleware=[<ClassName>()],
 )
+```
+
+### Short-Circuit with MiddlewareTermination
+
+To stop execution without calling downstream middleware:
+
+```python
+from agent_framework import MiddlewareTermination, AgentResponse, Message, Content
+
+class RateLimitMiddleware(AgentMiddleware):
+    async def process(self, context, call_next):
+        if self.is_rate_limited():
+            context.result = AgentResponse(
+                messages=[Message(role="assistant",
+                    contents=[Content.from_text(text="Rate limit exceeded.")])]
+            )
+            raise MiddlewareTermination("Rate limited")
+        await call_next()
 ```
