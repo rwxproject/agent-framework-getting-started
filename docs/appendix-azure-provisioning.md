@@ -6,7 +6,6 @@ Step-by-step guide to provisioning Azure resources for the Agent Framework.
 
 - An Azure subscription
 - Azure CLI installed (`az --version`)
-- Logged in to Azure (`az login`)
 
 ## Step 1: Create a Resource Group
 
@@ -75,26 +74,19 @@ Create a `.env` file in your project root:
 
 ```env
 AZURE_AI_PROJECT_ENDPOINT=https://your-project.services.ai.azure.com/api/projects/your-project-id
+AZURE_AI_API_KEY=your-api-key-here
 AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME=gpt-4o
 ```
 
-## Step 7: Authenticate
+## Step 7: Get Your API Key
 
-The Agent Framework uses `AzureCliCredential` by default:
+1. Navigate to your Azure AI project in the portal
+2. Go to **Overview** → **Keys and Endpoint**
+3. Copy **Key 1** or **Key 2**
+4. Set it as `AZURE_AI_API_KEY` in your `.env` file
 
-```bash
-az login
-```
-
-For production, use managed identity or service principal:
-
-```bash
-# Service principal
-az ad sp create-for-rbac \
-  --name sp-agent-framework \
-  --role "Cognitive Services OpenAI User" \
-  --scopes /subscriptions/<sub-id>/resourceGroups/rg-agent-framework
-```
+For production, you can alternatively use managed identity or `AzureCliCredential` (remove the API key
+and the config factory will fall back to `az login` credentials).
 
 ## Step 8: Verify
 
@@ -109,7 +101,7 @@ uv run python examples/01_hello_agent/hello_azure_foundry.py
 | Issue | Solution |
 |-------|----------|
 | `AZURE_AI_PROJECT_ENDPOINT not set` | Check your `.env` file |
-| `AuthenticationError` | Run `az login` to refresh credentials |
+| `AuthenticationError` | Check `AZURE_AI_API_KEY` in `.env`, or run `az login` if using CLI auth |
 | `DeploymentNotFound` | Verify the deployment name matches |
 | `RateLimitExceeded` | Increase SKU capacity or add retry logic |
 | `InvalidRequest` | Check model version compatibility |

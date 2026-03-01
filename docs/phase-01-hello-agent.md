@@ -53,8 +53,8 @@ This is equivalent to `Agent(client=client, ...)`.
 
 ```bash
 export AZURE_AI_PROJECT_ENDPOINT="https://your-project.services.ai.azure.com"
+export AZURE_AI_API_KEY="your-api-key-here"
 export AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME="gpt-4o"
-az login  # for AzureCliCredential
 ```
 
 ### Ollama (local)

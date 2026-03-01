@@ -88,45 +88,54 @@ client = create_client()            # default provider from taskflow.config.yaml
 client = create_client("ollama")    # explicit provider
 ```
 
+Authentication uses API keys from `.env` (set `AZURE_AI_API_KEY`, `OPENAI_API_KEY`, etc.).
+Falls back to `AzureCliCredential` for Azure providers if no API key is set.
+
 ### Agent Pattern
 
 ```python
 client = create_client()
-agent = Agent(
+agent = client.as_agent(
     name="my-agent",
     instructions="You are a helpful assistant.",
-    chat_client=client,
     tools=[my_tool],
 )
-result = await agent.run("Hello!")
-print(result.final_output)
+response = await agent.run("Hello!")
+print(response.text)
 ```
 
 ### Tool Pattern
 
 ```python
+from typing import Annotated
+from pydantic import Field
+
 @tool
-async def get_task(task_id: str) -> str:
+def get_task(
+    task_id: Annotated[str, Field(description="The task ID to retrieve")],
+) -> str:
     """Retrieve a task by ID."""
-    ...
     return f"Task {task_id}: ..."
 ```
 
 ### Middleware Pattern
 
 ```python
-from agent_framework import AgentMiddleware, ChatMiddleware, FunctionMiddleware
+from agent_framework import AgentMiddleware, AgentContext
 
 class LoggingMiddleware(AgentMiddleware):
-    async def on_agent_start(self, context): ...
-    async def on_agent_end(self, context, result): ...
+    async def process(self, context: AgentContext, call_next) -> None:
+        print(f"Agent {context.agent.name} starting")
+        await call_next()
+        print(f"Agent {context.agent.name} finished")
 ```
 
 ### Session Pattern
 
 ```python
-session = AgentSession(agent=agent, session_id="user-123")
-response = await session.send("Create a task")
+session = agent.create_session()
+response = await agent.run("Create a task", session=session)
+response = await agent.run("What did I just create?", session=session)  # remembers
 ```
 
 ## Coding Conventions

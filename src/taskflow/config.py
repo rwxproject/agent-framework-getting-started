@@ -100,22 +100,37 @@ def create_client(provider: str | None = None, **kwargs: Any) -> BaseChatClient:
 
 
 def _create_azure_foundry_client(**kwargs: Any) -> BaseChatClient:
-    """Create an Azure AI Foundry client using Responses API."""
-    from azure.identity import AzureCliCredential
+    """Create an Azure AI Foundry client using Responses API.
 
+    Authentication priority:
+      1. API key via AZURE_AI_API_KEY (recommended for getting started)
+      2. Azure CLI credential via `az login` (fallback)
+    """
     from agent_framework.azure import AzureOpenAIResponsesClient
 
     endpoint = os.environ.get("AZURE_AI_PROJECT_ENDPOINT")
     deployment = os.environ.get("AZURE_OPENAI_RESPONSES_DEPLOYMENT_NAME", "gpt-4o")
+    api_key = os.environ.get("AZURE_AI_API_KEY")
+
     if not endpoint:
         raise ValueError("AZURE_AI_PROJECT_ENDPOINT must be set for azure_foundry provider")
 
-    return AzureOpenAIResponsesClient(
-        project_endpoint=endpoint,
-        deployment_name=deployment,
-        credential=AzureCliCredential(),
+    client_kwargs: dict[str, Any] = {
+        "project_endpoint": endpoint,
+        "deployment_name": deployment,
         **kwargs,
-    )
+    }
+
+    if api_key:
+        from agent_framework import SecretString
+
+        client_kwargs["api_key"] = SecretString(api_key)
+    else:
+        from azure.identity import AzureCliCredential
+
+        client_kwargs["credential"] = AzureCliCredential()
+
+    return AzureOpenAIResponsesClient(**client_kwargs)
 
 
 def _create_azure_openai_client(**kwargs: Any) -> BaseChatClient:

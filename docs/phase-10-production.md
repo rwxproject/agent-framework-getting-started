@@ -69,7 +69,7 @@ async def agent_endpoint(req):
 
 ### Security
 - [ ] Environment variables for all secrets (no hardcoded credentials)
-- [ ] AzureCliCredential or managed identity for Azure services
+- [ ] API keys or managed identity for Azure services (never commit keys to git)
 - [ ] Input validation on all user-facing endpoints
 - [ ] Rate limiting on API endpoints
 
